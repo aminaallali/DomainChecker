@@ -119,6 +119,15 @@ class DomainValidator:
                 ),
             )
 
+        # Validate full format before TLD checks
+        format_error = self._validate_domain_format(canonical)
+        if format_error is not None:
+            return DomainValidationResult(
+                valid=False,
+                canonical_domain=None,
+                error=format_error,
+            )
+
         # Extract and validate TLD
         tld = self._extract_tld(canonical)
         if not tld:
@@ -218,3 +227,43 @@ class DomainValidator:
             return None
 
         return parts[1].lower()
+
+    def _validate_domain_format(self, canonical: str) -> Optional[DomainValidationError]:
+        """Validate domain structure and label constraints."""
+        if "." not in canonical:
+            return DomainValidationError(
+                code=DomainValidationErrorCode.INVALID_FORMAT,
+                message="Domain must contain at least one dot",
+                details={"canonical": canonical},
+            )
+
+        if len(canonical) > 253:
+            return DomainValidationError(
+                code=DomainValidationErrorCode.INVALID_FORMAT,
+                message="Domain exceeds maximum length of 253 characters",
+                details={"canonical": canonical, "length": len(canonical)},
+            )
+
+        labels = canonical.split(".")
+        if any(not label for label in labels):
+            return DomainValidationError(
+                code=DomainValidationErrorCode.INVALID_FORMAT,
+                message="Domain labels must not be empty",
+                details={"canonical": canonical},
+            )
+
+        for label in labels:
+            if len(label) > 63:
+                return DomainValidationError(
+                    code=DomainValidationErrorCode.INVALID_FORMAT,
+                    message="Domain label exceeds maximum length of 63 characters",
+                    details={"canonical": canonical, "label": label, "length": len(label)},
+                )
+            if label.startswith("-") or label.endswith("-"):
+                return DomainValidationError(
+                    code=DomainValidationErrorCode.INVALID_FORMAT,
+                    message="Domain labels must not start or end with hyphens",
+                    details={"canonical": canonical, "label": label},
+                )
+
+        return None

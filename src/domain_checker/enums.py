@@ -39,6 +39,7 @@ class DomainValidationErrorCode(Enum):
     INVALID_TLD = "invalid_tld"
     IDNA_ERROR = "idna_error"
     EMPTY_INPUT = "empty_input"
+    INVALID_FORMAT = "invalid_format"
 
 
 class RDAPErrorCode(Enum):
